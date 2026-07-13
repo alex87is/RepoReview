@@ -66,6 +66,9 @@ button, input { font: inherit; }
   cursor: pointer;
   white-space: nowrap;
 }
+.view-switch button[data-view="pr"] {
+  flex-basis: 100%;
+}
 .view-switch button.active {
   background: var(--ink);
   color: #fff;
@@ -92,6 +95,9 @@ button, input { font: inherit; }
   padding: 11px 12px;
   color: var(--ink);
   cursor: pointer;
+}
+.menu-item[data-kind="base"] {
+  background: #eaf2fb;
 }
 .menu-item:hover,
 .menu-item.active {
@@ -179,7 +185,6 @@ button, input { font: inherit; }
   gap: 8px;
   margin: -4px 0 10px;
 }
-.pan-controls,
 .zoom-controls {
   display: inline-flex;
   align-items: center;
@@ -189,7 +194,6 @@ button, input { font: inherit; }
   border-radius: 8px;
   background: var(--panel);
 }
-.pan-controls button,
 .zoom-controls button {
   width: 34px;
   height: 30px;
@@ -291,28 +295,24 @@ svg {
   font-weight: 600;
 }
 .node {
-  cursor: pointer;
+  cursor: inherit;
   outline: none;
+}
+.node.changed,
+.node.new {
+  cursor: pointer;
+}
+.node.changed rect,
+.node.new rect {
+  transition: filter .15s ease;
+}
+.node.changed:hover rect,
+.node.new:hover rect {
+  filter: drop-shadow(0 4px 7px rgba(24, 33, 47, .3));
 }
 .node:focus-visible rect {
   stroke: var(--accent);
   stroke-width: 3;
-}
-.badge { pointer-events: none; }
-.badge circle { fill: var(--accent); }
-.badge.new-badge circle { fill: var(--new-stroke); }
-.badge text {
-  fill: #fff;
-  font-size: 13px;
-  font-weight: 800;
-  text-anchor: middle;
-  dominant-baseline: central;
-}
-.badge .pencil { fill: #fff; }
-.badge .plus {
-  stroke: #fff;
-  stroke-width: 3;
-  stroke-linecap: round;
 }
 .details-grid {
   margin-top: 14px;
@@ -543,10 +543,6 @@ svg {
         </header>
 
         <div class="diagram-toolbar" aria-label="Diagram navigation">
-          <div class="pan-controls">
-            <button type="button" data-pan="-360" aria-label="Pan left" title="Pan left">&lt;</button>
-            <button type="button" data-pan="360" aria-label="Pan right" title="Pan right">&gt;</button>
-          </div>
           <div class="zoom-controls" aria-label="Diagram zoom">
             <button type="button" data-zoom-step="-0.1" aria-label="Zoom out" title="Zoom out">-</button>
             <input id="zoom-range" type="range" min="60" max="180" step="10" value="100" aria-label="Zoom level">
@@ -595,10 +591,6 @@ svg {
               <text x="14" y="31">updatedComponent</text>
               <text class="sub" x="14" y="52">Processing</text>
             </g>
-            <g class="badge" transform="translate(392,108)" aria-label="affected component">
-              <circle r="17"></circle>
-              <path class="pencil" d="M-6,6 L-3,0 L6,-9 L10,-5 L1,4 Z"></path>
-            </g>
 
             <g class="node changed" tabindex="0" role="button" aria-label="affected component: component2" transform="translate(490,94)">
               <title>affected component</title>
@@ -606,20 +598,12 @@ svg {
               <text x="14" y="31">component2</text>
               <text class="sub" x="14" y="52">Delivery</text>
             </g>
-            <g class="badge" transform="translate(622,108)" aria-label="affected component">
-              <circle r="17"></circle>
-              <path class="pencil" d="M-6,6 L-3,0 L6,-9 L10,-5 L1,4 Z"></path>
-            </g>
 
             <g class="node new" tabindex="0" role="button" aria-label="new component: newComponent" transform="translate(740,94)">
               <title>new component</title>
               <rect width="150" height="72"></rect>
               <text x="14" y="31">newComponent</text>
               <text class="sub" x="14" y="52">New service</text>
-            </g>
-            <g class="badge new-badge" transform="translate(872,108)" aria-label="new component">
-              <circle r="17"></circle>
-              <path class="plus" d="M-7,0 L7,0 M0,-7 L0,7"></path>
             </g>
 
             <g class="node" tabindex="0" role="button" aria-label="component: datastore" transform="translate(260,330)">
@@ -711,7 +695,6 @@ svg {
     const zoomValue = document.querySelector("#zoom-value");
     const zoomButtons = document.querySelectorAll("[data-zoom-step]");
     const zoomReset = document.querySelector("[data-zoom-reset]");
-    const panButtons = document.querySelectorAll("[data-pan]");
     const modal = document.querySelector("#modal");
     const closeButton = document.querySelector(".close");
     let zoom = 1;
@@ -786,11 +769,33 @@ svg {
       modal.classList.add("open");
     }
 
-    panButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        canvas.scrollBy({ left: Number(button.dataset.pan), behavior: "smooth" });
+    // Long component names would overflow their block; SVG text has no
+    // text-overflow, so truncate with an ellipsis and keep the full name in the
+    // node's <title> so it stays available as a hover tooltip and to AT.
+    function fitNodeLabels() {
+      document.querySelectorAll(".node").forEach((node) => {
+        const rect = node.querySelector("rect");
+        const label = node.querySelector("text:not(.sub)");
+        if (!rect || !label) return;
+        const full = label.dataset.full || label.textContent;
+        label.dataset.full = full;
+        const leftInset = Number(label.getAttribute("x")) || 14;
+        const available = Number(rect.getAttribute("width")) - leftInset - 12;
+        label.textContent = full;
+        if (available <= 0 || label.getComputedTextLength() <= available) return;
+        let text = full;
+        while (text.length > 1 && label.getComputedTextLength() > available) {
+          text = text.slice(0, -1);
+          label.textContent = text.replace(/\s+$/, "") + "…";
+        }
+        let title = node.querySelector("title");
+        if (!title) {
+          title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+          node.insertBefore(title, node.firstChild);
+        }
+        title.textContent = full;
       });
-    });
+    }
 
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
@@ -854,6 +859,7 @@ svg {
     });
     renderMenu();
     setZoom(1);
+    fitNodeLabels();
   </script>
 </body>
 </html>

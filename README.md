@@ -13,16 +13,22 @@ It works in three ways:
 
 ## Start
 
-Open this workspace in Claude Code (the Claude Desktop app works best) and just
-ask, in plain language, for the view you want. For example:
+Clone or download the RepoReview repo and open it in Claude Code (the Claude
+Desktop app works best).
 
-> Build last week's view of the repo https://github.com/org/repo
+Then just ask, in plain language, for the view you want. For example:
 
-> Review https://github.com/org/repo/pull/123
+```text
+Build last week's view of the repo https://github.com/org/repo
+```
 
-The agent finds the changes, maps them to architecture components, and generates
-the pages. First-time setup (connecting the repo) is handled for you when you
-ask - see `CLAUDE.md` for the details it follows.
+```text
+Review PR https://github.com/org/repo/pull/123
+```
+
+```text
+Build last day repo changes view
+```
 
 You can also run it as a morning routine - kick it off each day to have the
 latest repo changes mapped and ready for you to review.
@@ -41,7 +47,7 @@ needed.
 ## Contents
 
 - `CLAUDE.md` - the instructions the agent follows to review changes and generate views.
-- `theme.html` - the generic UI theme (wrapper, menu, diagram, badges, dialogs).
+- `theme.html` - the generic UI theme (wrapper, menu, diagram, dialogs).
 - `resources/` - canonical architecture snapshots and dated review notes.
 - `repo-day-view/` - generated date-level views (Daily Repo Changes).
 - `repo-prs/` - generated PR-level views (Merged PRs).

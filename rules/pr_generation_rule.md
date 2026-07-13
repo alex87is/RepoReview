@@ -13,6 +13,16 @@ means understanding, for each changed or new component, what the PR actually
 did to it - not just restating the PR title. Build the diagram overlay from
 that understanding, not the other way around.
 
+## Component labels (UI/UX)
+
+- Check every component label for length before rendering. When a component
+  name is too long to fit its block, truncate it with an ellipsis (`…`) and
+  expose the full name in a tooltip (the SVG group's `<title>`, and/or a
+  `title`/`aria-label` attribute) so the complete name is still available on
+  hover and to screen readers.
+- This keeps long component names from overflowing or distorting the diagram
+  blocks while preserving the full name for the user.
+
 ## Component-level change sentences
 
 For every changed or new component touched by the PR, write one simple
