@@ -51,10 +51,10 @@ base snapshot (see "Architecture Source Of Truth"):
 
 **Shared diagram contract (all modes).** Every generated page follows the
 `theme.html` contract: the full architecture stays visible for context; affected
-existing components use the yellow block + pencil badge and new components the
-green block + plus badge; each highlighted SVG group exposes accessible text
+existing components use the yellow block and new components the green block; each
+highlighted SVG group exposes accessible text
 (`affected component` / `new component`); the diagram has pan and zoom controls,
-and zoom scales the SVG itself so every block, edge, label, badge, click target,
+and zoom scales the SVG itself so every block, edge, label, click target,
 and keyboard target stays reactive as the graph grows or shrinks; pages are
 self-contained HTML with inline CSS/JS. PRs touching only CI, docs, tooling, or
 other non-architecture areas go in an "Other changes" section.
@@ -229,7 +229,7 @@ Rules:
 - Build or refresh architecture snapshot files using `theme.html` as the visual
   source of truth. Replace the generic sample nodes, arrows, titles, and menu
   entries with tracked-repo data, but preserve the theme's wrapper, diagram
-  structure, legend, badges, pan/zoom controls, modal shape, spacing, and
+  structure, legend, pan/zoom controls, modal shape, spacing, and
   interaction patterns.
 - Routine PRs should not rewrite the base architecture; they should generate
   overlays on top of it.
@@ -266,9 +266,9 @@ Rules:
   drift from its interaction model: left menu, filter, the three view modes
   ("Merged PRs", "Daily Repo Changes", "Reviews by you"), current base
   architecture entry, scrollable and zoomable diagram, changed/new legend,
-  arrowed edges, component badges, clickable blocks, and resizable dialogs.
-- Use the theme's yellow block with pencil badge for affected existing
-  components and green block with plus badge for new components.
+  arrowed edges, clickable blocks, and resizable dialogs.
+- Use the theme's yellow block for affected existing components and green block
+  for new components.
 - If the generated UI needs a new behavior, update `theme.html` first, then
   regenerate the concrete views from that updated theme.
 
@@ -310,6 +310,22 @@ bash tools/build-bundle.sh
 The bundle should contain `index.html`, `by-date.html`, `reviews.html`,
 `resources/`, `repo-day-view/`, `repo-prs/`, `repo-reviews/`, and `theme.html`
 at the zip root.
+
+---
+
+## Output Links
+
+After a view is built, always end the response with clickable links to what was
+generated so the user can open it directly:
+
+- Always link the viewer entry point, `index.html`, so the user can browse the
+  full result. (For a Daily Repo Changes build, also link `by-date.html`; for a
+  Reviews by you build, also link `reviews.html`.)
+- When the user asked for a PR review, also link the specific PR page that was
+  built - `repo-prs/pr-<number>.html` for a merged PR (Mode 1) or
+  `repo-reviews/pr-<number>.html` for an in-development review (Mode 3) - so the
+  user can jump straight to that PR's impact view.
+- Use relative paths in the links, matching the viewer's own convention.
 
 ---
 
