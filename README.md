@@ -25,17 +25,6 @@ Review PR https://github.com/org/repo/pull/123
 Show the architecture impact of merged PRs in https://github.com/org/repo
 ```
 
-## Tools
-
-Package the generated views into a portable, shareable zip:
-
-```bash
-bash tools/build-bundle.sh
-```
-
-The zip lands in `dist/` and can be opened directly in a browser, no server
-needed.
-
 ## Contents
 
 - `CLAUDE.md` - the instructions the agent follows to review changes and generate views.
@@ -44,4 +33,3 @@ needed.
 - `repo-base/` - generated current base architecture view.
 - `repo-prs/` - generated PR-level views (Merged PRs).
 - `repo-reviews/` - generated views for in-development PRs (Reviews by you).
-- `tools/build-bundle.sh` - packages the workspace into a zip under `dist/`.

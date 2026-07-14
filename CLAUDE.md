@@ -234,7 +234,7 @@ Rules:
 
 ---
 
-## Viewer And Static Bundle
+## Viewer
 
 The wrapper UI is a static iframe-based viewer, one page per view mode:
 
@@ -246,8 +246,7 @@ The wrapper UI is a static iframe-based viewer, one page per view mode:
   and each in-development PR reviewed by the user. Review items load
   `repo-reviews/pr-<number>.html`.
 
-All viewers use relative paths so they work opened directly from disk and
-inside the static bundle.
+All viewers use relative paths so they work opened directly from disk.
 
 When updating generator data, keep these outputs synchronized:
 - Merged-PR list in `index.html`.
@@ -255,17 +254,6 @@ When updating generator data, keep these outputs synchronized:
 - Generated `repo-base/` base page.
 - Generated `repo-prs/` pages.
 - Generated `repo-reviews/` pages.
-- Static zip bundle.
-
-Build the bundle with:
-
-```bash
-bash tools/build-bundle.sh
-```
-
-The bundle should contain `index.html`, `reviews.html`,
-`resources/`, `repo-base/`, `repo-prs/`, `repo-reviews/`, and `theme.html`
-at the zip root.
 
 ---
 
@@ -320,5 +308,4 @@ Reviewed `./track-repo` changes from <date/range>.
   <architecture reason>.
 - Regenerated `repo-prs/pr-<number>.html`.
 - Regenerated `repo-reviews/pr-<number>.html` for an in-development review.
-- Rebuilt the static bundle.
 -->
