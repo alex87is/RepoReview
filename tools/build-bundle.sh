@@ -12,9 +12,8 @@ rm -f "$BUNDLE"
 
 items=(
   "index.html"
-  "by-date.html"
   "reviews.html"
-  "repo-day-view"
+  "repo-base"
   "repo-prs"
   "repo-reviews"
   "resources"

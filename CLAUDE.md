@@ -6,18 +6,18 @@ this review workspace.
 ## Purpose
 
 This workspace reviews one tracked git repository, maintains a reusable
-architecture template, and generates static architecture-impact views for dates
-and pull requests.
+architecture template, and generates static architecture-impact views for pull
+requests.
 
 1. **Change review** - inspect new commits or PRs, summarize what changed and why.
 2. **Architecture template** - maintain date-versioned canonical architecture
    files in `resources/` named `architecture-<YYYY-MM-DD>.html`.
 3. **UI theme** - keep `theme.html` as the generic wrapper and diagram template.
-4. **Per-day artifacts** - store detailed review output under `resources/<date>/`.
-5. **Generated views** - render date and PR impact pages from the latest
-   applicable canonical architecture file.
+4. **Review artifacts** - store detailed review output under `resources/<date>/`.
+5. **Generated views** - render PR impact pages from the latest applicable
+   canonical architecture file.
 
-The viewer exposes three view modes; see "Review Modes" below for what each one
+The viewer exposes two view modes; see "Review Modes" below for what each one
 means and where its generated pages land.
 
 ---
@@ -34,17 +34,14 @@ discovery fails.
 
 ## Review Modes
 
-The viewer has three view modes, selected by the switch in the left menu. Each
+The viewer has two view modes, selected by the switch in the left menu. Each
 mode is a bucket of generated architecture-impact pages, all built on the current
 base snapshot (see "Architecture Source Of Truth"):
 
 1. **Mode 1 - Merged PRs** (`data-view="pr"`) - PRs already merged into the
    tracked repository. Generated into `repo-prs/`, listed under "Merged PRs" in
    `index.html`. The canonical record of what shipped.
-2. **Mode 2 - Daily Repo Changes** (`data-view="day"`) - per-day aggregation of
-   merged changes. Generated into `repo-day-view/`, listed under "Daily Repo
-   Changes" in `by-date.html`.
-3. **Mode 3 - Reviews by you** (`data-view="mine"`) - a PR the user asked to
+2. **Mode 2 - Reviews by you** (`data-view="mine"`) - a PR the user asked to
    review that is **still in development and not yet merged** (not part of the
    repository history). Generated into `repo-reviews/`, listed under "Reviews by
    you" in `reviews.html`.
@@ -97,42 +94,7 @@ Rules:
 - A structural PR (service added/removed, data-flow or topology change) creates a
   new canonical snapshot for its merge date - see "Architecture Source Of Truth".
 
-### Mode 2: Daily Repo Changes
-
-Per-day overlays generated into `repo-day-view/<date>/architecture.html`, plus a
-`base/` copy of the current base:
-
-```
-repo-day-view/
-├── base/architecture.html          # generated from the latest snapshot
-├── 2026-05-30/architecture.html    # overlay for that review date
-├── 2026-05-31/architecture.html
-└── ...
-```
-
-Find merged commits since the last check:
-
-```bash
-# Merge commits since a date
-git -C ./track-repo log --oneline --merges --since="yesterday" --format="%h %s"
-
-# All commits, including squash merges, since a date
-git -C ./track-repo log --oneline --since="2026-05-29" --format="%h %ad %s" --date=short
-
-# Files changed in a date range
-git -C ./track-repo log --name-only --since="yesterday" --format=""
-
-# Merge dates
-git -C ./track-repo log --merges --first-parent <default-branch> --format="%ad" --date=short
-```
-
-Rules:
-- One folder per review date: `repo-day-view/<YYYY-MM-DD>/architecture.html`.
-- Base snapshot per "Architecture Source Of Truth"; apply only date overlays.
-- When several PRs touch the same block on that date, add a count badge.
-- Only create a date folder for a date that actually has reviewed changes.
-
-### Mode 3: Reviews by you
+### Mode 2: Reviews by you
 
 A PR the user asked to review that is still in development and not yet merged
 (not part of the repository history). Run the exact same per-PR process as Mode 1,
@@ -186,7 +148,7 @@ Rules:
 - Architecture source files are date-versioned as
   `resources/architecture-<YYYY-MM-DD>.html`. See "Architecture Source Of
   Truth" below for which snapshot is the current base and how
-  `repo-day-view/` and `repo-prs/` must use it.
+  `repo-prs/` and `repo-reviews/` must use it.
 - If a reviewed PR or merge adds a new component/service, removes one, or
   changes topology/data flow, create a new architecture snapshot for that review
   date and use it as the base for subsequent artifact and view generation.
@@ -196,8 +158,8 @@ Rules:
 - Only create `resources/<date>/` folders for dates that actually have reviewed
   changes.
 - Keep raw review inputs under the dated `resources/<date>/` folder (or
-  `resources/reviews/pr-<number>/` for a Mode 3 review) and keep generated HTML
-  under `repo-day-view/`, `repo-prs/`, or `repo-reviews/`.
+  `resources/reviews/pr-<number>/` for a Mode 2 review) and keep generated HTML
+  under `repo-prs/` or `repo-reviews/`.
 - Find merge dates with:
 
   ```bash
@@ -218,9 +180,9 @@ data flows.
 
 Use the newest architecture snapshot whose date is less than or equal to the
 review or PR date as the base for:
-- `repo-day-view/base/architecture.html` - generated copy of the current base view.
-- `repo-day-view/<date>/architecture.html` - generated date view with changed/new blocks.
+- `repo-base/architecture.html` - generated copy of the current base view.
 - `repo-prs/pr-<number>.html` - generated PR view with changed/new blocks.
+- `repo-reviews/pr-<number>.html` - generated in-development review view.
 
 Rules:
 - Create a new `resources/architecture-<YYYY-MM-DD>.html` only after a
@@ -250,21 +212,19 @@ expected wrapper and diagram style with neutral names such as `PR #111`,
 Use it as the template for:
 - `index.html` - keep the left menu, view switch, filter, current base item,
   and main window frame behavior.
-- `by-date.html` - keep the same wrapper pattern while listing reviewed dates.
 - `reviews.html` - keep the same wrapper pattern while listing in-development
   PRs reviewed by the user ("Reviews by you").
 - `resources/architecture-<YYYY-MM-DD>.html` - use the diagram-page portion as
   the clean base architecture shape.
-- `repo-day-view/<date>/architecture.html`, `repo-prs/pr-<number>.html`, and
-  `repo-reviews/pr-<number>.html` - use the same diagram-page portion plus
-  changed/new overlays and popups.
+- `repo-prs/pr-<number>.html` and `repo-reviews/pr-<number>.html` - use the same
+  diagram-page portion plus changed/new overlays and popups.
 
 Rules:
 - Keep `theme.html` generic. Do not put real tracked-repo names, PR numbers,
   dates, tickets, or architecture facts in it.
 - Generated views may replace theme placeholders with real data, but should not
-  drift from its interaction model: left menu, filter, the three view modes
-  ("Merged PRs", "Daily Repo Changes", "Reviews by you"), current base
+  drift from its interaction model: left menu, filter, the two view modes
+  ("Merged PRs", "Reviews by you"), current base
   architecture entry, scrollable and zoomable diagram, changed/new legend,
   arrowed edges, clickable blocks, and resizable dialogs.
 - Use the theme's yellow block for affected existing components and green block
@@ -280,11 +240,8 @@ The wrapper UI is a static iframe-based viewer, one page per view mode:
 
 - `index.html` - Merged PRs viewer. The list starts with **Current base
   architecture** and then every merged PR. The base item loads
-  `repo-day-view/base/architecture.html`; PR items load
+  `repo-base/architecture.html`; PR items load
   `repo-prs/pr-<number>.html`.
-- `by-date.html` - Daily Repo Changes viewer. The list includes the base
-  snapshot and each reviewed date. Date items load
-  `repo-day-view/<date>/architecture.html`.
 - `reviews.html` - Reviews by you viewer. The list includes the base snapshot
   and each in-development PR reviewed by the user. Review items load
   `repo-reviews/pr-<number>.html`.
@@ -294,9 +251,8 @@ inside the static bundle.
 
 When updating generator data, keep these outputs synchronized:
 - Merged-PR list in `index.html`.
-- Date list in `by-date.html`.
 - Review list in `reviews.html`.
-- Generated `repo-day-view/` pages.
+- Generated `repo-base/` base page.
 - Generated `repo-prs/` pages.
 - Generated `repo-reviews/` pages.
 - Static zip bundle.
@@ -307,8 +263,8 @@ Build the bundle with:
 bash tools/build-bundle.sh
 ```
 
-The bundle should contain `index.html`, `by-date.html`, `reviews.html`,
-`resources/`, `repo-day-view/`, `repo-prs/`, `repo-reviews/`, and `theme.html`
+The bundle should contain `index.html`, `reviews.html`,
+`resources/`, `repo-base/`, `repo-prs/`, `repo-reviews/`, and `theme.html`
 at the zip root.
 
 ---
@@ -319,11 +275,10 @@ After a view is built, always end the response with clickable links to what was
 generated so the user can open it directly:
 
 - Always link the viewer entry point, `index.html`, so the user can browse the
-  full result. (For a Daily Repo Changes build, also link `by-date.html`; for a
-  Reviews by you build, also link `reviews.html`.)
+  full result. (For a Reviews by you build, also link `reviews.html`.)
 - When the user asked for a PR review, also link the specific PR page that was
   built - `repo-prs/pr-<number>.html` for a merged PR (Mode 1) or
-  `repo-reviews/pr-<number>.html` for an in-development review (Mode 3) - so the
+  `repo-reviews/pr-<number>.html` for an in-development review (Mode 2) - so the
   user can jump straight to that PR's impact view.
 - Use relative paths in the links, matching the viewer's own convention.
 
@@ -363,7 +318,6 @@ Reviewed `./track-repo` changes from <date/range>.
 - Updated `theme.html` because <generic UI reason>.
 - Added or updated `resources/architecture-<YYYY-MM-DD>.html` because
   <architecture reason>.
-- Regenerated `repo-day-view/<date>/architecture.html`.
 - Regenerated `repo-prs/pr-<number>.html`.
 - Regenerated `repo-reviews/pr-<number>.html` for an in-development review.
 - Rebuilt the static bundle.
