@@ -16,9 +16,8 @@ Use this skill when setting up the RepoReview workspace for the first time or wh
    - `CLAUDE.md`
    - `README.md`
    - `theme.html`
-   - `tools/build-bundle.sh`
    - `resources/`
-   - `repo-day-view/`
+   - `repo-base/`
    - `repo-prs/`
 3. Ensure the target repository directory exists:
    ```bash

@@ -480,7 +480,6 @@ svg {
         <h1>track-repo architecture</h1>
         <div class="view-switch" aria-label="View switcher">
           <button class="active" type="button" data-view="pr" aria-pressed="true">Merged PRs</button>
-          <button type="button" data-view="day" aria-pressed="false">Daily Repo Changes</button>
           <button type="button" data-view="mine" aria-pressed="false">Reviews by you</button>
         </div>
       </div>
@@ -488,7 +487,7 @@ svg {
       <div class="menu-list">
         <!--
           Exactly one data-kind="base" item belongs in this list. When
-          generating index.html/by-date.html, replace this item's
+          generating index.html, replace this item's
           data-title/data-meta and inner text in place with the real current
           base architecture facts - never add a second base item alongside it.
         -->
@@ -503,10 +502,6 @@ svg {
         <button class="menu-item" type="button" data-kind="pr" data-title="PR #112 architecture impact" data-meta="TRACK-112 - merged - 2 affected components">
           <span class="item-title">PR #112 - Another generic change</span>
           <span class="item-meta">TRACK-112 - merged - 2 affected components</span>
-        </button>
-        <button class="menu-item" type="button" data-kind="day" data-title="2026-06-29 architecture changes" data-meta="2 reviewed PRs - 5 highlighted components">
-          <span class="item-title">2026-06-29 day view</span>
-          <span class="item-meta">2 reviewed PRs - 5 highlighted components</span>
         </button>
         <!--
           data-kind="mine" items belong to the "Reviews by you" view: PRs or
@@ -538,7 +533,6 @@ svg {
           <div class="legend" aria-label="Legend">
             <span><i class="swatch changed"></i>Changed</span>
             <span><i class="swatch new"></i>New</span>
-            <span>4 highlighted components</span>
           </div>
         </header>
 
