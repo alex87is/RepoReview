@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>track-repo architecture review theme</title>
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #18212f;
+  --muted: #5d6b7d;
+  --line: #d8dee8;
+  --panel: #f7f9fc;
+  --panel-strong: #eef3f8;
+  --accent: #146c7c;
+  --changed: #ffe8a4;
+  --changed-stroke: #bf7f16;
+  --new: #ccebd9;
+  --new-stroke: #2d7a4d;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #fff;
+}
+button, input { font: inherit; }
+.app-shell {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.sidebar {
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px;
+  overflow: auto;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+.view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.view-switch button {
+  flex: 1 1 auto;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.view-switch button[data-view="pr"] {
+  flex-basis: 100%;
+}
+.view-switch button.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.search {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px 11px;
+  background: #fff;
+}
+.menu-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.menu-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 11px 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.menu-item[data-kind="base"] {
+  background: #eaf2fb;
+}
+.menu-item:hover,
+.menu-item.active {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.item-title {
+  display: block;
+  font-weight: 720;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.item-meta {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.main-window {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.topbar {
+  min-height: 58px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  gap: 14px;
+}
+.topbar strong { font-size: 15px; }
+.topbar span { color: var(--muted); font-size: 13px; }
+.diagram-page {
+  min-width: 0;
+  padding: 18px;
+  overflow: auto;
+}
+.diagram-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.diagram-head h2 {
+  font-size: 24px;
+  line-height: 1.15;
+  margin: 0 0 6px;
+  letter-spacing: 0;
+}
+.diagram-head p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 900px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  display: inline-block;
+}
+.swatch.changed { background: var(--changed); border-color: var(--changed-stroke); }
+.swatch.new { background: var(--new); border-color: var(--new-stroke); }
+.diagram-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 10px;
+}
+.zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.zoom-controls button {
+  width: 34px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+.zoom-controls .reset-zoom {
+  width: auto;
+  min-width: 50px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.zoom-controls input[type="range"] {
+  width: 128px;
+  accent-color: var(--accent);
+}
+.zoom-value {
+  min-width: 44px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: right;
+}
+.canvas {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(#fbfcfe, #fff);
+  overflow: scroll;
+  height: min(70vh, 560px);
+  min-height: 360px;
+  position: relative;
+  cursor: grab;
+  overscroll-behavior: contain;
+  scrollbar-color: #8a96a8 #edf2f7;
+  scrollbar-width: auto;
+}
+.canvas:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+.canvas.dragging { cursor: grabbing; user-select: none; }
+.canvas::-webkit-scrollbar { width: 16px; height: 16px; }
+.canvas::-webkit-scrollbar-track { background: #edf2f7; border-radius: 999px; }
+.canvas::-webkit-scrollbar-thumb {
+  background: #8a96a8;
+  border: 3px solid #edf2f7;
+  border-radius: 999px;
+}
+svg {
+  display: block;
+  width: 980px;
+  height: 520px;
+  max-width: none;
+}
+.edge {
+  stroke: #8a96a8;
+  stroke-width: 1.5;
+  fill: none;
+  marker-end: url(#arrow);
+}
+.edge-label {
+  fill: #607086;
+  font-size: 12px;
+}
+.group-label {
+  fill: #7a4e0d;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.node rect {
+  fill: #fff;
+  stroke: #9facbd;
+  stroke-width: 1.3;
+  rx: 8;
+}
+.node.changed rect {
+  fill: var(--changed);
+  stroke: var(--changed-stroke);
+  stroke-width: 2;
+}
+.node.new rect {
+  fill: var(--new);
+  stroke: var(--new-stroke);
+  stroke-width: 2;
+}
+.node text {
+  pointer-events: none;
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 720;
+}
+.node .sub {
+  fill: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.node {
+  cursor: inherit;
+  outline: none;
+}
+.node.changed,
+.node.new {
+  cursor: pointer;
+}
+.node.changed rect,
+.node.new rect {
+  transition: filter .15s ease;
+}
+.node.changed:hover rect,
+.node.new:hover rect {
+  filter: drop-shadow(0 4px 7px rgba(24, 33, 47, .3));
+}
+.node:focus-visible rect {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.details-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  gap: 14px;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--panel);
+}
+.panel h3 {
+  margin: 0 0 9px;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.component-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.component-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  background: #fff;
+}
+.component-card h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.component-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.panel ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.panel li { margin: 5px 0; }
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(24, 33, 47, .28);
+  padding: 24px;
+}
+.modal.open { display: flex; }
+.dialog {
+  box-sizing: border-box;
+  width: min(860px, calc(100vw - 48px));
+  height: min(620px, calc(100vh - 48px));
+  min-width: min(520px, calc(100vw - 48px));
+  min-height: min(340px, calc(100vh - 48px));
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  resize: both;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 80px rgba(24, 33, 47, .22);
+  padding: 22px;
+}
+.dialog-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+}
+.dialog h3 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+.dialog p {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.close {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 7px;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+.change {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--panel);
+}
+.change strong {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 18px;
+  line-height: 1.25;
+}
+.changed-files {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.changed-files summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+.changed-files ul {
+  margin: 10px 0 0;
+  padding-left: 22px;
+  max-height: min(300px, 40vh);
+  overflow: auto;
+}
+.changed-files a {
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 14px;
+  text-decoration: none;
+}
+.file-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 860px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    max-height: 44vh;
+  }
+  .diagram-head { display: block; }
+  .details-grid { grid-template-columns: 1fr; }
+  .zoom-controls input[type="range"] { width: min(34vw, 128px); }
+  .modal { padding: 12px; }
+  .dialog {
+    width: calc(100vw - 24px);
+    height: calc(100vh - 24px);
+    min-width: 0;
+    min-height: 0;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    resize: none;
+  }
+}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Architecture views">
+      <div class="brand">
+        <h1>track-repo architecture</h1>
+        <div class="view-switch" aria-label="View switcher">
+          <button class="active" type="button" data-view="pr" aria-pressed="true">Merged PRs</button>
+          <button type="button" data-view="mine" aria-pressed="false">Reviews by you</button>
+        </div>
+      </div>
+      <input class="search" type="search" placeholder="Filter PRs, dates, components" aria-label="Filter views">
+      <div class="menu-list">
+        <!--
+          Exactly one data-kind="base" item belongs in this list. When
+          generating index.html, replace this item's
+          data-title/data-meta and inner text in place with the real current
+          base architecture facts - never add a second base item alongside it.
+        -->
+        <button class="menu-item active" type="button" data-kind="base" data-title="Current base architecture" data-meta="BASE - full architecture template">
+          <span class="item-title">Current base architecture</span>
+          <span class="item-meta">BASE - full architecture template</span>
+        </button>
+        <button class="menu-item" type="button" data-kind="pr" data-title="PR #111 architecture impact" data-meta="TRACK-111 - open PR - 4 affected components">
+          <span class="item-title">PR #111 - This is PR description</span>
+          <span class="item-meta">TRACK-111 - open PR - 4 affected components</span>
+        </button>
+        <button class="menu-item" type="button" data-kind="pr" data-title="PR #112 architecture impact" data-meta="TRACK-112 - merged - 2 affected components">
+          <span class="item-title">PR #112 - Another generic change</span>
+          <span class="item-meta">TRACK-112 - merged - 2 affected components</span>
+        </button>
+        <!--
+          data-kind="mine" items belong to the "Reviews by you" view: PRs or
+          days the current reviewer personally reviewed. Generated pages list
+          one such item per review credited to the viewer.
+        -->
+        <button class="menu-item" type="button" data-kind="mine" data-title="PR #110 architecture impact" data-meta="TRACK-110 - reviewed by you - 1 affected component">
+          <span class="item-title">PR #110 - A change you reviewed</span>
+          <span class="item-meta">TRACK-110 - reviewed by you - 1 affected component</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-window">
+      <header class="topbar">
+        <div>
+          <strong id="top-title">PR #111 architecture impact</strong><br>
+          <span id="top-meta">TRACK-111 - open PR - 4 affected components</span>
+        </div>
+        <span>Static theme template</span>
+      </header>
+
+      <section class="diagram-page" aria-label="Architecture impact template">
+        <header class="diagram-head">
+          <div>
+            <h2>PR #111 architecture impact</h2>
+            <p>This is PR description: explain what changed, why it changed, and how the highlighted components relate to the full architecture.</p>
+          </div>
+          <div class="legend" aria-label="Legend">
+            <span><i class="swatch changed"></i>Changed</span>
+            <span><i class="swatch new"></i>New</span>
+          </div>
+        </header>
+
+        <div class="diagram-toolbar" aria-label="Diagram navigation">
+          <div class="zoom-controls" aria-label="Diagram zoom">
+            <button type="button" data-zoom-step="-0.1" aria-label="Zoom out" title="Zoom out">-</button>
+            <input id="zoom-range" type="range" min="60" max="180" step="10" value="100" aria-label="Zoom level">
+            <button type="button" data-zoom-step="0.1" aria-label="Zoom in" title="Zoom in">+</button>
+            <button class="reset-zoom" type="button" data-zoom-reset aria-label="Reset zoom" title="Reset zoom">Reset</button>
+            <output id="zoom-value" class="zoom-value" for="zoom-range">100%</output>
+          </div>
+        </div>
+
+        <section class="canvas" aria-label="Architecture diagram" tabindex="0">
+          <svg viewBox="0 0 980 520" role="img" aria-label="generic track-repo architecture">
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#8a96a8"></path>
+              </marker>
+            </defs>
+
+            <text class="group-label" x="48" y="58">Sources</text>
+            <text class="group-label" x="250" y="58">Processing</text>
+            <text class="group-label" x="530" y="58">Delivery</text>
+            <text class="group-label" x="250" y="300">Data plane</text>
+
+            <path class="edge" d="M190,130 C225,130 225,130 260,130"></path>
+            <text class="edge-label" x="208" y="118">events</text>
+            <path class="edge" d="M410,130 C450,130 450,130 490,130"></path>
+            <text class="edge-label" x="430" y="118">normalized data</text>
+            <path class="edge" d="M640,130 C690,130 690,130 740,130"></path>
+            <text class="edge-label" x="662" y="118">API contract</text>
+            <path class="edge" d="M560,190 C495,250 450,250 390,330"></path>
+            <text class="edge-label" x="438" y="248">writes</text>
+            <path class="edge" d="M300,190 C305,245 315,260 330,330"></path>
+            <text class="edge-label" x="318" y="248">reads</text>
+            <path class="edge" d="M620,190 C710,260 720,320 760,390"></path>
+            <text class="edge-label" x="690" y="294">deploys</text>
+
+            <g class="node" tabindex="0" role="button" aria-label="component: component1" transform="translate(48,94)">
+              <title>component: component1</title>
+              <rect width="142" height="72"></rect>
+              <text x="14" y="31">component1</text>
+              <text class="sub" x="14" y="52">Source</text>
+            </g>
+
+            <g class="node changed" tabindex="0" role="button" aria-label="affected component: updatedComponent" transform="translate(260,94)">
+              <title>affected component</title>
+              <rect width="150" height="72"></rect>
+              <text x="14" y="31">updatedComponent</text>
+              <text class="sub" x="14" y="52">Processing</text>
+            </g>
+
+            <g class="node changed" tabindex="0" role="button" aria-label="affected component: component2" transform="translate(490,94)">
+              <title>affected component</title>
+              <rect width="150" height="72"></rect>
+              <text x="14" y="31">component2</text>
+              <text class="sub" x="14" y="52">Delivery</text>
+            </g>
+
+            <g class="node new" tabindex="0" role="button" aria-label="new component: newComponent" transform="translate(740,94)">
+              <title>new component</title>
+              <rect width="150" height="72"></rect>
+              <text x="14" y="31">newComponent</text>
+              <text class="sub" x="14" y="52">New service</text>
+            </g>
+
+            <g class="node" tabindex="0" role="button" aria-label="component: datastore" transform="translate(260,330)">
+              <title>component: datastore</title>
+              <rect width="150" height="72"></rect>
+              <text x="14" y="31">datastore</text>
+              <text class="sub" x="14" y="52">Data plane</text>
+            </g>
+
+            <g class="node" tabindex="0" role="button" aria-label="component: deployTarget" transform="translate(700,390)">
+              <title>component: deployTarget</title>
+              <rect width="160" height="72"></rect>
+              <text x="14" y="31">deployTarget</text>
+              <text class="sub" x="14" y="52">Delivery</text>
+            </g>
+          </svg>
+        </section>
+
+        <section class="details-grid">
+          <article class="panel">
+            <h3>Changed components</h3>
+            <div class="component-grid">
+              <div class="component-card">
+                <h4>updatedComponent</h4>
+                <p>One sentence about what changed in this existing component and why.</p>
+              </div>
+              <div class="component-card">
+                <h4>component2</h4>
+                <p>One sentence about how this component was affected by the PR.</p>
+              </div>
+              <div class="component-card">
+                <h4>newComponent</h4>
+                <p>One sentence explaining the new service or architecture block.</p>
+              </div>
+            </div>
+          </article>
+          <article class="panel">
+            <h3>Other changes</h3>
+            <ul>
+              <li>Docs, tests, and generated files can be noted here.</li>
+              <li>Keep the full architecture visible even when only a few blocks changed.</li>
+            </ul>
+          </article>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog">
+      <div class="dialog-head">
+        <div>
+          <h3 id="dialog-title">updatedComponent</h3>
+          <p>Short component role description for the generic repo architecture.</p>
+        </div>
+        <button class="close" type="button">Close</button>
+      </div>
+      <article class="change">
+        <strong><a href="#" aria-label="Example PR link">#111 - This is PR description</a> <span class="item-meta">TRACK-111</span></strong>
+        <p>One sentence about the change in this component.</p>
+        <!--
+          Each changed-file link must point to that file on GitHub pinned to
+          the PR's HEAD COMMIT SHA (not the branch name), e.g.
+          https://github.com/<org>/<repo>/blob/<head-commit-sha>/<path>
+          A branch link (blob/<branch>/...) 404s once the PR merges and the
+          branch is deleted. Never leave these as "#" - generated pages must
+          link out to the real file on GitHub.
+        -->
+        <details class="changed-files" open>
+          <summary>Changed files in this component (2)</summary>
+          <ul>
+            <li><a href="https://github.com/org/track-repo/blob/0000000000000000000000000000000000000000/services/component/src/file1.ext">services/component/src/file1.ext</a><p class="file-note">One sentence about why this file changed.</p></li>
+            <li><a href="https://github.com/org/track-repo/blob/0000000000000000000000000000000000000000/services/component/tests/file1.test.ext">services/component/tests/file1.test.ext</a><p class="file-note">One sentence about the meaningful behavior covered by tests.</p></li>
+          </ul>
+        </details>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    const menuItems = Array.from(document.querySelectorAll(".menu-item"));
+    const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
+    const filter = document.querySelector(".search");
+    const topTitle = document.querySelector("#top-title");
+    const topMeta = document.querySelector("#top-meta");
+    const canvas = document.querySelector(".canvas");
+    const diagramSvg = canvas.querySelector("svg");
+    const zoomRange = document.querySelector("#zoom-range");
+    const zoomValue = document.querySelector("#zoom-value");
+    const zoomButtons = document.querySelectorAll("[data-zoom-step]");
+    const zoomReset = document.querySelector("[data-zoom-reset]");
+    const modal = document.querySelector("#modal");
+    const closeButton = document.querySelector(".close");
+    let zoom = 1;
+    let currentView = "pr";
+    let isPanning = false;
+    let panMoved = false;
+    let pendingNode = null;
+    let panStartX = 0;
+    let panStartY = 0;
+    let panStartLeft = 0;
+    let panStartTop = 0;
+    const baseWidth = 980;
+    const baseHeight = 520;
+
+    function showItemForView(item) {
+      return item.dataset.kind === "base" || item.dataset.kind === currentView;
+    }
+
+    function showItemForSearch(item, term) {
+      return !term || item.textContent.toLowerCase().includes(term);
+    }
+
+    function activateItem(item) {
+      menuItems.forEach((entry) => entry.classList.remove("active"));
+      item.classList.add("active");
+      topTitle.textContent = item.dataset.title;
+      topMeta.textContent = item.dataset.meta;
+    }
+
+    function renderMenu() {
+      const term = filter.value.trim().toLowerCase();
+      let firstVisible = null;
+      menuItems.forEach((item) => {
+        const visible = showItemForView(item) && showItemForSearch(item, term);
+        item.hidden = !visible;
+        if (visible && !firstVisible) firstVisible = item;
+      });
+      if (!menuItems.some((item) => item.classList.contains("active") && !item.hidden) && firstVisible) {
+        activateItem(firstVisible);
+      }
+    }
+
+    filter.addEventListener("input", renderMenu);
+
+    viewButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        currentView = button.dataset.view;
+        viewButtons.forEach((entry) => {
+          const active = entry === button;
+          entry.classList.toggle("active", active);
+          entry.setAttribute("aria-pressed", String(active));
+        });
+        renderMenu();
+      });
+    });
+
+    menuItems.forEach((item) => {
+      item.addEventListener("click", () => {
+        activateItem(item);
+      });
+    });
+
+    function setZoom(nextZoom) {
+      zoom = Math.min(1.8, Math.max(0.6, nextZoom));
+      diagramSvg.style.width = `${baseWidth * zoom}px`;
+      diagramSvg.style.height = `${baseHeight * zoom}px`;
+      zoomRange.value = String(Math.round(zoom * 100));
+      zoomValue.textContent = `${Math.round(zoom * 100)}%`;
+    }
+
+    function openComponentDialog() {
+      modal.classList.add("open");
+    }
+
+    // Long component names would overflow their block; SVG text has no
+    // text-overflow, so truncate with an ellipsis and keep the full name in the
+    // node's <title> so it stays available as a hover tooltip and to AT.
+    function fitNodeLabels() {
+      document.querySelectorAll(".node").forEach((node) => {
+        const rect = node.querySelector("rect");
+        const label = node.querySelector("text:not(.sub)");
+        if (!rect || !label) return;
+        const full = label.dataset.full || label.textContent;
+        label.dataset.full = full;
+        const leftInset = Number(label.getAttribute("x")) || 14;
+        const available = Number(rect.getAttribute("width")) - leftInset - 12;
+        label.textContent = full;
+        if (available <= 0 || label.getComputedTextLength() <= available) return;
+        let text = full;
+        while (text.length > 1 && label.getComputedTextLength() > available) {
+          text = text.slice(0, -1);
+          label.textContent = text.replace(/\s+$/, "") + "…";
+        }
+        let title = node.querySelector("title");
+        if (!title) {
+          title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+          node.insertBefore(title, node.firstChild);
+        }
+        title.textContent = full;
+      });
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      pendingNode = event.target.closest(".node.changed, .node.new");
+      isPanning = true;
+      panMoved = false;
+      panStartX = event.clientX;
+      panStartY = event.clientY;
+      panStartLeft = canvas.scrollLeft;
+      panStartTop = canvas.scrollTop;
+      canvas.setPointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (!isPanning) return;
+      const dx = event.clientX - panStartX;
+      const dy = event.clientY - panStartY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        panMoved = true;
+        canvas.classList.add("dragging");
+        canvas.scrollLeft = panStartLeft - dx;
+        canvas.scrollTop = panStartTop - dy;
+        event.preventDefault();
+      }
+    });
+
+    function finishPan(event) {
+      if (!isPanning) return;
+      isPanning = false;
+      canvas.classList.remove("dragging");
+      if (!panMoved && pendingNode) openComponentDialog();
+      pendingNode = null;
+      if (canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
+    }
+
+    canvas.addEventListener("pointerup", finishPan);
+    canvas.addEventListener("pointercancel", finishPan);
+
+    zoomButtons.forEach((button) => {
+      button.addEventListener("click", () => setZoom(zoom + Number(button.dataset.zoomStep)));
+    });
+    zoomReset.addEventListener("click", () => setZoom(1));
+    zoomRange.addEventListener("input", () => setZoom(Number(zoomRange.value) / 100));
+
+    document.querySelectorAll(".node.changed, .node.new").forEach((node) => {
+      node.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openComponentDialog();
+        }
+      });
+    });
+    closeButton.addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) modal.classList.remove("open");
+    });
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") modal.classList.remove("open");
+    });
+    renderMenu();
+    setZoom(1);
+    fitNodeLabels();
+  </script>
+</body>
+</html>
